@@ -1,0 +1,4 @@
+store_id,store_name,city,store_type,opening_date
+ST01,Toko Satu,Malang,Supermarket,2019-01-05
+ST02,Toko Dua,Surabaya,Hypermarket,2020-03-10
+ST03,Toko Tiga,Jakarta,Express Store,2021-07-21
