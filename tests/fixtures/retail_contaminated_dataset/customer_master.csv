@@ -1,0 +1,5 @@
+cust_id,age,gender,city,loyalty_segment,preferred_channel,registration_date
+CUST001,21,Female,Malang,Silver,Online,2021-01-01
+CUST002,22,Female,Malang,Silver,Online,2021-01-02
+CUST003,23,Female,Malang,Silver,Online,2021-01-03
+CUST004,24,Female,Malang,Silver,Online,2021-01-04
