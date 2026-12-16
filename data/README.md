@@ -187,3 +187,27 @@ sku_master.sku_id  ──▶ sku_inventory_flags.csv   (hanya versi contaminated
 
 Integritas referensial telah divalidasi oleh pembuat dataset: tidak ada foreign key yatim dan tidak ada ketidakcocokan antara `total_value` dengan rumusnya.
 
+
+---
+
+## Pipeline Data dan Unggah ke HuggingFace Datasets
+
+Jalankan pipeline dari root repository setelah CSV diunduh:
+
+```bash
+python src/pipeline.py --version contaminated --raw data --out data/processed --max-reject-pct 1 --memory-limit 4GB
+```
+
+Keluaran di `data/processed/`: `clean/` (Parquet partisi `year`/`month`), `rejected/` (baris ditolak beserta `reject_reason`), `agg/` (tabel untuk dashboard), dan `manifest.json` (jumlah baris dan sha256 tiap Parquet). Kode keluar: `0` sukses, `1` quality gate gagal, `2` skema tidak cocok.
+
+Hanya `agg/` dan `manifest.json` yang diunggah. `clean/` dan `rejected/` tetap lokal. Dataset HuggingFace harus publik. Token tipe Write hanya dimasukkan lewat `hf auth login`, jangan pernah ke kode, commit, atau chat.
+
+```bash
+pip install -U huggingface_hub
+export HF_DATASET="<username>/<nama-dataset>"
+hf auth login
+hf upload "$HF_DATASET" data/processed/agg agg --repo-type dataset
+hf upload "$HF_DATASET" data/processed/manifest.json manifest.json --repo-type dataset
+```
+
+Dashboard membaca data dari `hf://datasets/<HF_DATASET>/agg` lewat env `DATA_DIR`. Tanpa env tersebut, `src/queries.py` membaca `data/processed/agg`.
