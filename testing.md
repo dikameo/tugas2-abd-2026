@@ -19,7 +19,7 @@ Pengujian frontend (Streamlit) dan backend (pipeline data dan modul kueri) pada 
 
 | File | Jumlah | Yang diuji |
 |------|:------:|------------|
-| `tests/test_app.py` | 17 | Render awal, kartu KPI, lima halaman navigasi, granularitas, metrik, slider, filter, rentang tanggal belum lengkap, persentase pembanding |
+| `tests/test_app.py` | 17 | Render awal, kartu KPI, lima halaman navigasi, granularitas, metrik, slider, filter, tanggal akhir sebelum tanggal awal, persentase pembanding |
 | `tests/test_pipeline.py` | 6 | Karantina baris rusak, `promo_id` kosong, idempotensi, skema salah, quality gate, versi clean |
 | `tests/test_queries.py` | 32 | Kontrak fungsi atas data contoh dan Parquet fixture, kecocokan nilai, rentang kosong |
 
@@ -59,7 +59,7 @@ Rentang tanggal kedua versi: 2022-01-01 sampai 2025-12-31.
 
 Skrip uji terpisah (tidak ikut di repo) menjalankan aplikasi dengan `AppTest` pada data contaminated.
 
-- **19 pemeriksaan filter lolos:** tanggal, satu dan beberapa toko, kategori, granularitas, metrik, slider, jenis anomali, pengosongan filter, rentang satu hari, rentang belum lengkap, dan filter yang tetap berlaku saat pindah halaman.
+- **19 pemeriksaan filter lolos:** tanggal, satu dan beberapa toko, kategori, granularitas, metrik, slider, jenis anomali, pengosongan filter, rentang satu hari, rentang belum lengkap (sebelum dipisah menjadi dua isian), dan filter yang tetap berlaku saat pindah halaman.
 - **Kanal, tren bulanan, 10 produk teratas, dan flag anomali** cocok dengan SQL terpisah atas Parquet.
 - **Di browser:** filter toko, kategori, granularitas, dan kalender diklik langsung; halaman Tren, Kanal, dan Data diperiksa. Halaman Produk dan Anomali diperiksa pada putaran sebelumnya. Unduhan CSV belum diperiksa.
 
@@ -77,10 +77,10 @@ Skrip uji terpisah (tidak ikut di repo) menjalankan aplikasi dengan `AppTest` pa
 | 1 | Filter toko | Pilih ST01 | Total turun dari Rp 10,89 M ke Rp 258,22 jt | Lolos |
 | 2 | Filter kategori | Tambah Beverages | Total turun ke Rp 4,39 jt | Lolos |
 | 3 | Granularitas | Klik Harian | Grafik harian, rata-rata bergerak 7 periode | Lolos |
-| 4 | Rentang tanggal | Pilih lewat kalender | KPI dan grafik mengikuti rentang | Lolos |
+| 4 | Rentang tanggal | Pilih tanggal awal dan akhir lewat kalender | KPI dan grafik mengikuti rentang | Lolos |
 | 5 | Halaman Kanal | Klik menu Kanal | Diagram dan tabel tiga kanal tampil | Lolos |
 | 6 | Halaman Data | Klik menu Data | Tabel tren dan tombol unduh tampil | Lolos |
-| 7 | Tanggal akhir kosong | Pilih satu tanggal saja | Muncul pesan, tidak error | Lolos |
+| 7 | Tanggal terbalik | Tanggal akhir sebelum tanggal awal | Muncul pesan, tidak error | Lolos |
 | 8 | Rentang satu hari | Pilih tanggal awal = akhir | Angka sesuai SQL | Lolos |
 | 9 | Periode pembanding tidak utuh | Pilih 4-20 Januari 2022 | Persentase disembunyikan | Lolos |
 | 10 | Menu di ponsel | Buka pada lebar 390 px | Menu menjadi satu baris di atas | Lolos |
