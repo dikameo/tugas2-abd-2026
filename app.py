@@ -322,7 +322,27 @@ with konten:
                 )
             )
             fig.update_xaxes(range=[0, max(pendapatan) * 1.15 or 1])
-            gaya_grafik(fig, xaxis_title="Pendapatan", height=max(300, 40 * top.height + 100))
+            with st.container(key="produk_lebar"):
+                gaya_grafik(fig, xaxis_title="Pendapatan", height=max(300, 40 * top.height + 100))
+            # Versi ponsel: label pendek agar batang tetap terbaca; CSS memilih yang tampil.
+            ringkasan = go.Figure(
+                go.Bar(
+                    x=pendapatan,
+                    y=top["sku_id"].to_list(),
+                    orientation="h",
+                    marker=fig.data[0].marker,
+                    text=[rupiah_ringkas(v) for v in pendapatan],
+                    textposition="outside",
+                    textfont=dict(color=HITAM),
+                    cliponaxis=False,
+                    customdata=top["sku_name"].to_list(),
+                    hovertemplate="%{customdata}<br>%{x:,.0f}<extra></extra>",
+                )
+            )
+            ringkasan.update_xaxes(range=[0, max(pendapatan) * 1.45 or 1], visible=False)
+            with st.container(key="produk_hp"):
+                gaya_grafik(ringkasan, height=34 * top.height + 40)
+                st.caption("Ketuk batang untuk melihat nama produk.")
             st.caption("Filter toko tidak berlaku pada peringkat produk. Rentang tanggal dibulatkan ke bulan penuh.")
 
     elif halaman == "kanal":

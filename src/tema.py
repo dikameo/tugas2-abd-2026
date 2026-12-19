@@ -90,6 +90,31 @@ table.tabel .kanan { text-align: right; }
 
 /* Tombol unduh */
 .stApp [data-testid="stDownloadButton"] button { background: #161616; color: #fff; border: 0; border-radius: 22px; padding: 10px 28px; }
+
+.st-key-produk_hp { display: none; }
+
+/* Ponsel. 640px = batas Streamlit menumpuk kolom. */
+@media (max-width: 640px) {
+    .stMainBlockContainer { padding: 3.5rem .75rem 1rem; }
+    /* Rail menjadi bilah menu mendatar */
+    .st-key-rail { flex-direction: row; gap: 2px; position: static; padding: 6px; border-radius: 20px; }
+    .st-key-rail [data-testid="stElementContainer"] { flex: 1 1 0; min-width: 0; }
+    .st-key-rail button { height: 56px; border-radius: 16px; padding: 2px; }
+    .judul h1 { font-size: 22px; }
+    .chip-contoh { float: none; }
+    .st-key-kartu_filter, .st-key-konten { padding: 14px; border-radius: 20px; }
+    .judul-filter { padding-top: 0; }
+    /* Kartu KPI 2 x 2 */
+    [data-testid="stHorizontalBlock"]:has([class*="st-key-kpi_"]):not(:has(.st-key-rail)) { flex-direction: row; flex-wrap: wrap; gap: .5rem; }
+    [data-testid="stHorizontalBlock"]:has([class*="st-key-kpi_"]):not(:has(.st-key-rail)) > [data-testid="stColumn"] { min-width: calc(50% - .25rem); flex: 1 1 calc(50% - .25rem); }
+    [class*="st-key-kpi_"] { padding: 12px 14px; border-radius: 18px; height: 100%; }
+    [class*="st-key-kpi_"] [data-testid="stMetricValue"] { font-size: 21px; }
+    [class*="st-key-kpi_"]::after { display: none; }
+    table.tabel th, table.tabel td { padding: 8px; font-size: 11px; }
+    table.tabel td:nth-child(4) { min-width: 200px; }
+    .st-key-produk_lebar { display: none; }
+    .st-key-produk_hp { display: flex; }
+}
 </style>
 """
 
