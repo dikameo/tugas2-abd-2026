@@ -169,15 +169,10 @@ with utama:
         )
 
     with st.container(key="kartu_filter"):
-        f0, f1, f2, f3, f4 = st.columns([1, 2.4, 1.8, 1.8, 3])
+        f0, f1a, f1b, f2, f3, f4 = st.columns([1, 1.5, 1.5, 1.8, 1.8, 2.8])
         f0.markdown('<div class="judul-filter">Filter<br>Analisis</div>', unsafe_allow_html=True)
-        rentang = f1.date_input(
-            "Rentang tanggal",
-            value=(tgl_min, tgl_max),
-            min_value=tgl_min,
-            max_value=tgl_max,
-            key="rentang",
-        )
+        mulai = f1a.date_input("Tanggal awal", value=tgl_min, min_value=tgl_min, max_value=tgl_max, key="mulai")
+        akhir = f1b.date_input("Tanggal akhir", value=tgl_max, min_value=tgl_min, max_value=tgl_max, key="akhir")
         toko_by_id = {s["store_id"]: s for s in opsi["stores"]}
         toko_terpilih = f2.multiselect(
             "Toko",
@@ -201,10 +196,9 @@ with utama:
             key="grain",
         )
 
-if not isinstance(rentang, (list, tuple)) or len(rentang) != 2:
-    utama.info("Pilih tanggal akhir pada filter rentang tanggal untuk menampilkan data.")
+if akhir < mulai:
+    utama.info("Tanggal akhir tidak boleh sebelum tanggal awal.")
     st.stop()
-mulai, akhir = rentang
 
 toko_arg, kategori_arg = tuple(toko_terpilih), tuple(kategori_terpilih)
 

@@ -75,8 +75,9 @@ def test_filter_anomali(app):
     assert not app.exception
 
 
-def test_rentang_tanggal_belum_lengkap_tidak_crash(app):
-    app.date_input(key="rentang").set_value((date(2024, 1, 1),)).run()
+def test_tanggal_akhir_sebelum_awal_tidak_crash(app):
+    app.date_input(key="mulai").set_value(date(2024, 2, 1)).run()
+    app.date_input(key="akhir").set_value(date(2024, 1, 1)).run()
     assert not app.exception
     assert len(app.info) >= 1
 
@@ -89,5 +90,6 @@ def test_rentang_tanggal_belum_lengkap_tidak_crash(app):
     ],
 )
 def test_persentase_hanya_jika_periode_sebelumnya_utuh(app, rentang, ada_persentase):
-    app.date_input(key="rentang").set_value(rentang).run()
+    app.date_input(key="mulai").set_value(rentang[0]).run()
+    app.date_input(key="akhir").set_value(rentang[1]).run()
     assert all(bool(m.delta) is ada_persentase for m in app.metric[:4])
