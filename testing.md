@@ -1,6 +1,6 @@
 # Laporan Pengujian — Dashboard Analitik Ritel
 
-Pengujian frontend (Streamlit) dan backend (pipeline data dan modul kueri) pada `main` commit `5dd776a` ditambah perbaikan persentase pembanding, tanggal 19 Desember 2026, di Windows 11 dengan Python 3.11.9 (DuckDB 1.5.5, Streamlit 1.59.1). CI berjalan di GitHub Actions (Linux, Python 3.12, DuckDB 2.0.1).
+Pengujian frontend (Streamlit) dan backend (pipeline data dan modul kueri) pada `main` commit `5dd776a` ditambah perbaikan persentase pembanding dan tampilan ponsel, tanggal 19 Desember 2026, di Windows 11 dengan Python 3.11.9 (DuckDB 1.5.5, Streamlit 1.59.1). CI berjalan di GitHub Actions (Linux, Python 3.12, DuckDB 2.0.1).
 
 ## Ringkasan
 
@@ -12,6 +12,7 @@ Pengujian frontend (Streamlit) dan backend (pipeline data dan modul kueri) pada 
 | Filter dan angka halaman pada data asli | ✅ Lolos | Cocok dengan SQL terpisah |
 | Persentase "vs periode sebelumnya" | ✅ Lolos | Sempat gagal, sudah diperbaiki (temuan 1) |
 | Tampilan di browser | ✅ Diperiksa manual | Kelima halaman, tidak semuanya pada commit ini |
+| Tampilan ponsel (lebar 390 px) | ✅ Diperiksa | Bingkai 390 px di Chrome, belum di perangkat asli |
 | Pembacaan `hf://` dan deploy Streamlit Community Cloud | ⚠️ Belum teruji | Aplikasi belum di-deploy |
 
 ## 1. Tes Otomatis
@@ -60,7 +61,7 @@ Skrip uji terpisah (tidak ikut di repo) menjalankan aplikasi dengan `AppTest` pa
 
 - **19 pemeriksaan filter lolos:** tanggal, satu dan beberapa toko, kategori, granularitas, metrik, slider, jenis anomali, pengosongan filter, rentang satu hari, rentang belum lengkap, dan filter yang tetap berlaku saat pindah halaman.
 - **Kanal, tren bulanan, 10 produk teratas, dan flag anomali** cocok dengan SQL terpisah atas Parquet.
-- **Di browser:** filter toko, kategori, granularitas, dan kalender diklik langsung; halaman Tren, Kanal, dan Data diperiksa. Halaman Produk dan Anomali diperiksa pada putaran sebelumnya. Layar ponsel dan unduhan CSV belum diperiksa.
+- **Di browser:** filter toko, kategori, granularitas, dan kalender diklik langsung; halaman Tren, Kanal, dan Data diperiksa. Halaman Produk dan Anomali diperiksa pada putaran sebelumnya. Unduhan CSV belum diperiksa.
 
 | Kartu KPI (2022–2025, semua toko) | Nilai |
 |-----------------------------------|------:|
@@ -68,6 +69,26 @@ Skrip uji terpisah (tidak ikut di repo) menjalankan aplikasi dengan `AppTest` pa
 | Unit terjual | 18,70 jt |
 | Baris transaksi | 9,95 jt |
 | Rata-rata per baris | Rp 1,1 rb |
+
+## 4. Skenario Uji Manual
+
+| No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
+|:--:|----------|---------|-----------------------|:-----:|
+| 1 | Filter toko | Pilih ST01 | Total turun dari Rp 10,89 M ke Rp 258,22 jt | Lolos |
+| 2 | Filter kategori | Tambah Beverages | Total turun ke Rp 4,39 jt | Lolos |
+| 3 | Granularitas | Klik Harian | Grafik harian, rata-rata bergerak 7 periode | Lolos |
+| 4 | Rentang tanggal | Pilih lewat kalender | KPI dan grafik mengikuti rentang | Lolos |
+| 5 | Halaman Kanal | Klik menu Kanal | Diagram dan tabel tiga kanal tampil | Lolos |
+| 6 | Halaman Data | Klik menu Data | Tabel tren dan tombol unduh tampil | Lolos |
+| 7 | Tanggal akhir kosong | Pilih satu tanggal saja | Muncul pesan, tidak error | Lolos |
+| 8 | Rentang satu hari | Pilih tanggal awal = akhir | Angka sesuai SQL | Lolos |
+| 9 | Periode pembanding tidak utuh | Pilih 4-20 Januari 2022 | Persentase disembunyikan | Lolos |
+| 10 | Menu di ponsel | Buka pada lebar 390 px | Menu menjadi satu baris di atas | Lolos |
+| 11 | KPI di ponsel | Buka pada lebar 390 px | Empat kartu tersusun 2 x 2 | Lolos |
+| 12 | Grafik Produk di ponsel | Buka halaman Produk | Label kode SKU, nilai tidak terpotong | Lolos |
+| 13 | Tabel Anomali di ponsel | Buka halaman Anomali | Kolom catatan dapat digeser ke samping | Lolos |
+
+Skenario 7 dan 8 dijalankan dengan `AppTest`, sisanya di browser.
 
 ## Temuan
 
