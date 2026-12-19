@@ -63,7 +63,8 @@ flowchart TD
     E -->|Hasil Ringkas Terstruktur| F[Streamlit Caching Layer @st.cache_data]
     F --> G[Interactive UI Controls: Sidebar Widgets & Date Pickers]
     G --> H[Plotly Express / Altair Charts]
-    H --> I[HuggingFace Spaces Live Web App]
+    H --> I[Streamlit Community Cloud Live Web App]
+    J[HuggingFace Datasets: Parquet hasil olahan] -.->|read_parquet hf://| D
 ```
 
 ---
@@ -90,7 +91,7 @@ flowchart TD
 - Semua kueri berat dibungkus fungsi dengan `@st.cache_data`, dengan parameter filter (rentang tanggal, toko, kategori, kanal) sebagai kunci cache, sehingga mengubah filter yang sama tidak menghitung ulang.
 - Hanya hasil agregat yang masuk ke memori Streamlit. Dataset mentah 10 juta baris tidak disimpan di `st.session_state` maupun dimuat penuh ke pandas.
 - Agregat yang sering dipakai (mis. penjualan harian per toko) dihitung di awal dan di-cache.
-- Batas HuggingFace Spaces gratis adalah 16 GB RAM. Karena DuckDB membaca Parquet secara bertahap dan UI hanya menerima agregat, pemakaian memori tetap rendah.
+- Streamlit Community Cloud gratis hanya menyediakan memori sekitar 1 GB. Karena itu hanya Parquet agregat (±10 MB) dari HuggingFace Datasets yang dimuat.
 - File data besar tidak di-commit ke GitHub (diabaikan lewat `.gitignore`), diunduh ulang atau disiapkan saat build.
 
 ---
@@ -112,7 +113,9 @@ flowchart TD
 
 ## 6. Pembagian Tugas & Tanggung Jawab Anggota Tim
 
-| Anggota Tim | Tanggung Jawab Utama di Phase 1 - 4 |
-|-------------|-------------------------------------|
-| Wahyu Andika | Desain arsitektur, pipeline data (unduh, konversi CSV ke Parquet berpartisi), kueri analitik DuckDB, dan integrasi Dockerfile |
-| Ahmad Nur Mu'minin | Transformasi Polars (moving average, deteksi anomali stok), desain antarmuka Streamlit, visualisasi Plotly, strategi caching, dan deployment ke HF Spaces |
+Setiap anggota memegang peran, dan nilai perorangan dihitung dari rubrik peran tersebut (lihat bagian **Penilaian** di `README.md`).
+
+| Anggota Tim | Peran | Tanggung Jawab Utama di Phase 1 - 4 |
+|-------------|-------|-------------------------------------|
+| Wahyu Andika | Aplikasi Frontend + Repo & Deploy Maintainer | `app.py` (filter, visualisasi Plotly, caching), review PR, GitHub Actions, Dockerfile, deploy ke Streamlit Community Cloud, README |
+| Ahmad Nur Mu'minin | Data Backend | Pembersihan data, pipeline, Parquet di HuggingFace Datasets, `src/queries.py`, test di `tests/` |
