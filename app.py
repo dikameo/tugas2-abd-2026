@@ -213,7 +213,12 @@ kpi = ambil_kpi(muat_kpi(mulai, akhir, toko_arg, kategori_arg))
 hari = (akhir - mulai).days + 1
 prev_akhir = mulai - timedelta(days=1)
 prev_mulai = prev_akhir - timedelta(days=hari - 1)
-kpi_prev = ambil_kpi(muat_kpi(prev_mulai, prev_akhir, toko_arg, kategori_arg))
+# Tanpa pembanding jika periode sebelumnya tidak utuh ada di data.
+kpi_prev = (
+    ambil_kpi(muat_kpi(prev_mulai, prev_akhir, toko_arg, kategori_arg))
+    if prev_mulai >= tgl_min
+    else {"revenue": 0.0, "units": 0, "lines": 0}
+)
 
 rata_baris = kpi["revenue"] / kpi["lines"] if kpi["lines"] else 0.0
 rata_baris_prev = kpi_prev["revenue"] / kpi_prev["lines"] if kpi_prev["lines"] else 0.0
@@ -317,7 +322,27 @@ with konten:
                 )
             )
             fig.update_xaxes(range=[0, max(pendapatan) * 1.15 or 1])
-            gaya_grafik(fig, xaxis_title="Pendapatan", height=max(300, 40 * top.height + 100))
+            with st.container(key="produk_lebar"):
+                gaya_grafik(fig, xaxis_title="Pendapatan", height=max(300, 40 * top.height + 100))
+            # Versi ponsel: label pendek agar batang tetap terbaca; CSS memilih yang tampil.
+            ringkasan = go.Figure(
+                go.Bar(
+                    x=pendapatan,
+                    y=top["sku_id"].to_list(),
+                    orientation="h",
+                    marker=fig.data[0].marker,
+                    text=[rupiah_ringkas(v) for v in pendapatan],
+                    textposition="outside",
+                    textfont=dict(color=HITAM),
+                    cliponaxis=False,
+                    customdata=top["sku_name"].to_list(),
+                    hovertemplate="%{customdata}<br>%{x:,.0f}<extra></extra>",
+                )
+            )
+            ringkasan.update_xaxes(range=[0, max(pendapatan) * 1.45 or 1], visible=False)
+            with st.container(key="produk_hp"):
+                gaya_grafik(ringkasan, height=34 * top.height + 40)
+                st.caption("Ketuk batang untuk melihat nama produk.")
             st.caption("Filter toko tidak berlaku pada peringkat produk. Rentang tanggal dibulatkan ke bulan penuh.")
 
     elif halaman == "kanal":
