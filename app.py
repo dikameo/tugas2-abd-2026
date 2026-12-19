@@ -213,7 +213,12 @@ kpi = ambil_kpi(muat_kpi(mulai, akhir, toko_arg, kategori_arg))
 hari = (akhir - mulai).days + 1
 prev_akhir = mulai - timedelta(days=1)
 prev_mulai = prev_akhir - timedelta(days=hari - 1)
-kpi_prev = ambil_kpi(muat_kpi(prev_mulai, prev_akhir, toko_arg, kategori_arg))
+# Tanpa pembanding jika periode sebelumnya tidak utuh ada di data.
+kpi_prev = (
+    ambil_kpi(muat_kpi(prev_mulai, prev_akhir, toko_arg, kategori_arg))
+    if prev_mulai >= tgl_min
+    else {"revenue": 0.0, "units": 0, "lines": 0}
+)
 
 rata_baris = kpi["revenue"] / kpi["lines"] if kpi["lines"] else 0.0
 rata_baris_prev = kpi_prev["revenue"] / kpi_prev["lines"] if kpi_prev["lines"] else 0.0

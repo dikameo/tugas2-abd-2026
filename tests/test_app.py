@@ -79,3 +79,15 @@ def test_rentang_tanggal_belum_lengkap_tidak_crash(app):
     app.date_input(key="rentang").set_value((date(2024, 1, 1),)).run()
     assert not app.exception
     assert len(app.info) >= 1
+
+
+@pytest.mark.parametrize(
+    "rentang, ada_persentase",
+    [
+        ((date(2022, 1, 4), date(2022, 1, 20)), False),  # pembanding mulai sebelum data ada
+        ((date(2022, 1, 18), date(2022, 1, 31)), True),  # pembanding utuh: 4-17 Januari
+    ],
+)
+def test_persentase_hanya_jika_periode_sebelumnya_utuh(app, rentang, ada_persentase):
+    app.date_input(key="rentang").set_value(rentang).run()
+    assert all(bool(m.delta) is ada_persentase for m in app.metric[:4])
