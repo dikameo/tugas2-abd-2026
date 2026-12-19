@@ -34,7 +34,7 @@ def get_connection(data_dir=None):
 def _query(con, sql, params=()):
     # cursor() per kueri: koneksi dipakai bersama oleh banyak sesi Streamlit.
     with con.cursor() as cur:
-        return cur.execute(sql, list(params)).pl()
+        return pl.from_arrow(cur.execute(sql, list(params)).to_arrow_table())
 
 
 def _where(start, end, stores=None, categories=None):
