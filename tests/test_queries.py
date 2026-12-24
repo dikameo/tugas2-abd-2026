@@ -52,6 +52,9 @@ def test_list_filters(con):
         ("get_trend", ["period", "revenue", "units"]),
         ("get_top_skus", ["sku_id", "sku_name", "category", "revenue", "units"]),
         ("get_channel_mix", ["channel", "revenue", "share"]),
+        ("get_category_revenue", ["category", "revenue", "units"]),
+        ("get_store_revenue", ["store_id", "store_name", "city", "revenue", "units"]),
+        ("get_channel_trend", ["period", "channel", "revenue"]),
     ],
 )
 def test_kolom_hasil(con, nama, kolom):
@@ -105,3 +108,50 @@ def test_rentang_kosong_menghasilkan_nol(agg_dir):
     con = queries.get_connection(agg_dir)
     assert queries.get_kpi(con, "1990-01-01", "1990-01-31").row(0) == (0.0, 0, 0)
     assert queries.get_trend(con, "1990-01-01", "1990-01-31").height == 0
+
+
+def test_agregat_baru_cocok_dengan_sumber(agg_dir):
+    """Kategori, toko, dan kanal per bulan dihitung ulang dari daily.parquet dengan polars."""
+    con = queries.get_connection(agg_dir)
+    sumber = pl.read_parquet(agg_dir / "daily.parquet")
+    opsi = queries.list_filters(con)
+    awal, akhir = opsi["date_min"], opsi["date_max"]
+    total = sumber["revenue"].sum()
+
+    kategori = queries.get_category_revenue(con, awal, akhir)
+    assert kategori["revenue"].sum() == pytest.approx(total)
+    assert kategori["units"].sum() == sumber["units"].sum()
+    assert kategori["revenue"].to_list() == sorted(kategori["revenue"].to_list(), reverse=True)
+    for k in kategori.iter_rows(named=True):
+        assert k["revenue"] == pytest.approx(sumber.filter(pl.col("category") == k["category"])["revenue"].sum())
+
+    toko = queries.get_store_revenue(con, awal, akhir)
+    assert toko["revenue"].sum() == pytest.approx(total)
+    assert set(toko["store_id"]) == set(sumber["store_id"])
+    assert toko["store_name"].null_count() == 0 and toko["city"].null_count() == 0
+
+    kanal = queries.get_channel_trend(con, awal, akhir)
+    assert kanal["revenue"].sum() == pytest.approx(total)
+    assert kanal["period"].dt.day().unique().to_list() == [1]
+    assert set(kanal["channel"]) == set(sumber["channel"])
+
+
+def test_filter_toko_dan_kategori_berlaku_pada_agregat_baru(agg_dir):
+    con = queries.get_connection(agg_dir)
+    sumber = pl.read_parquet(agg_dir / "daily.parquet")
+    opsi = queries.list_filters(con)
+    awal, akhir = opsi["date_min"], opsi["date_max"]
+    toko, kategori = opsi["stores"][0]["store_id"], opsi["categories"][0]
+    cocok = sumber.filter((pl.col("store_id") == toko) & (pl.col("category") == kategori))["revenue"].sum()
+
+    assert queries.get_category_revenue(con, awal, akhir, [toko], [kategori])["revenue"].sum() == pytest.approx(cocok)
+    hasil_toko = queries.get_store_revenue(con, awal, akhir, [toko], [kategori])
+    assert hasil_toko["store_id"].to_list() in ([toko], [])
+    assert hasil_toko["revenue"].sum() == pytest.approx(cocok)
+    assert queries.get_channel_trend(con, awal, akhir, [toko], [kategori])["revenue"].sum() == pytest.approx(cocok)
+
+
+def test_agregat_baru_rentang_kosong(agg_dir):
+    con = queries.get_connection(agg_dir)
+    for fungsi in (queries.get_category_revenue, queries.get_store_revenue, queries.get_channel_trend):
+        assert fungsi(con, "1990-01-01", "1990-01-31").height == 0

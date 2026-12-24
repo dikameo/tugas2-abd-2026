@@ -39,6 +39,8 @@ html, body, .stApp, .stApp p, .stApp label, .stApp input, .stApp button, .stApp 
 /* Kartu */
 .st-key-kartu_filter, .st-key-konten { background: #fff; border-radius: 24px; padding: 20px 28px; }
 .judul-filter { font-size: 15px; font-weight: 700; padding-top: 1.6rem; }
+.insight { background: #fdf3ee; border-left: 4px solid #ea5a24; border-radius: 14px; padding: 12px 16px; margin: .25rem 0 1.75rem; font-size: 13px; line-height: 1.55; color: #161616; }
+.insight b { color: #b93e10; margin-right: 6px; }
 .stApp [data-testid="stWidgetLabel"] p { font-size: 12px; font-weight: 600; color: #6f6f6f; white-space: nowrap; }
 .stApp [data-baseweb="input"], .stApp [data-baseweb="base-input"], .stApp [data-baseweb="select"] > div {
     background: #f3f3f3; border-color: #f3f3f3; border-radius: 14px;

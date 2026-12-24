@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-import duckdb
 import polars as pl
 
 GRAINS = ("day", "week", "month")
@@ -22,6 +21,8 @@ def get_connection(data_dir=None):
         if not all((DEFAULT_DATA_DIR / f"{t}.parquet").is_file() for t in TABLES):
             return None
         source = DEFAULT_DATA_DIR
+    import duckdb  # dimuat di sini agar mode data contoh tidak butuh DuckDB
+
     base = str(source).replace("\\", "/").rstrip("/")
     con = duckdb.connect()
     for table in TABLES:
@@ -146,6 +147,71 @@ def get_channel_mix(con, start, end, stores=None, categories=None):
             "share": [0.6, 0.2667, 0.1333],
         }
     )
+
+
+def get_category_revenue(con, start, end, stores=None, categories=None):
+    """Pendapatan dan unit per kategori, terurut menurun menurut pendapatan."""
+    if con is not None:
+        where, params = _where(start, end, stores, categories)
+        return _query(
+            con,
+            "SELECT category, sum(revenue) AS revenue, CAST(sum(units) AS BIGINT) AS units "
+            f"FROM daily WHERE {where} GROUP BY 1 ORDER BY revenue DESC, category",
+            params,
+        )
+    return pl.DataFrame(
+        {
+            "category": ["Beverages", "Snacks", "Dairy"],
+            "revenue": [600_000.0, 500_000.0, 400_000.0],
+            "units": [5_000, 4_200, 2_800],
+        }
+    )
+
+
+def get_store_revenue(con, start, end, stores=None, categories=None):
+    """Pendapatan dan unit per toko, terurut menurun menurut pendapatan."""
+    if con is not None:
+        where, params = _where(start, end, stores, categories)
+        return _query(
+            con,
+            "SELECT a.store_id, s.store_name, s.city, a.revenue, a.units FROM ("
+            "SELECT store_id, sum(revenue) AS revenue, CAST(sum(units) AS BIGINT) AS units "
+            f"FROM daily WHERE {where} GROUP BY 1) a JOIN dim_store s USING (store_id) "
+            "ORDER BY a.revenue DESC, a.store_id",
+            params,
+        )
+    return pl.DataFrame(
+        {
+            "store_id": ["ST01", "ST02"],
+            "store_name": ["Store 01", "Store 02"],
+            "city": ["Jakarta", "Surabaya"],
+            "revenue": [900_000.0, 600_000.0],
+            "units": [7_000, 5_000],
+        }
+    )
+
+
+def get_channel_trend(con, start, end, stores=None, categories=None):
+    """Pendapatan per bulan per kanal."""
+    if con is not None:
+        where, params = _where(start, end, stores, categories)
+        return _query(
+            con,
+            "SELECT CAST(date_trunc('month', date) AS DATE) AS period, channel, sum(revenue) AS revenue "
+            f"FROM daily WHERE {where} GROUP BY 1, 2 ORDER BY 1, 2",
+            params,
+        )
+    bulan = ["2025-01-01", "2025-02-01", "2025-03-01", "2025-04-01"]
+    kanal = {"In-Store": [300_000.0, 270_000.0, 330_000.0, 300_000.0],
+             "Online": [130_000.0, 120_000.0, 150_000.0, 140_000.0],
+             "Mobile App": [70_000.0, 60_000.0, 70_000.0, 80_000.0]}
+    return pl.DataFrame(
+        {
+            "period": [b for _ in kanal for b in bulan],
+            "channel": [k for k, v in kanal.items() for _ in v],
+            "revenue": [x for v in kanal.values() for x in v],
+        }
+    ).with_columns(pl.col("period").str.to_date())
 
 
 def get_inventory_flags(con):
