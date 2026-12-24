@@ -5,14 +5,15 @@ import plotly.graph_objects as go
 import polars as pl
 import streamlit as st
 
-from src import queries
+from src import analisis, queries
+from src.format_id import angka_id, delta_persen, ringkas, rupiah_ringkas
 from src.tema import ABU, CSS, FONT, GARIS, HITAM, ORANYE, ORANYE_MUDA, tabel_html
 
 st.set_page_config(
     page_title="Dashboard Analitik Ritel",
     page_icon="📊",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 
 WARNA_KANAL = [ORANYE, HITAM, ORANYE_MUDA, ABU]
@@ -23,6 +24,7 @@ HALAMAN = {
     "tren": ("Tren", ":material/show_chart:"),
     "produk": ("Produk", ":material/sort:"),
     "kanal": ("Kanal", ":material/pie_chart:"),
+    "toko": ("Toko", ":material/store:"),
     "anomali": ("Anomali", ":material/warning:"),
     "data": ("Data", ":material/table:"),
 }
@@ -64,6 +66,27 @@ def muat_kanal(mulai, akhir, toko, kategori):
 
 
 @st.cache_data(show_spinner=False)
+def muat_kategori(mulai, akhir, toko, kategori):
+    return queries.get_category_revenue(
+        koneksi(), mulai, akhir, list(toko) or None, list(kategori) or None
+    )
+
+
+@st.cache_data(show_spinner=False)
+def muat_toko(mulai, akhir, toko, kategori):
+    return queries.get_store_revenue(
+        koneksi(), mulai, akhir, list(toko) or None, list(kategori) or None
+    )
+
+
+@st.cache_data(show_spinner=False)
+def muat_kanal_tren(mulai, akhir, toko, kategori):
+    return queries.get_channel_trend(
+        koneksi(), mulai, akhir, list(toko) or None, list(kategori) or None
+    )
+
+
+@st.cache_data(show_spinner=False)
 def muat_flag():
     return queries.get_inventory_flags(koneksi())
 
@@ -83,30 +106,6 @@ def ambil_kpi(df):
     return {k: baris.get(k) or 0 for k in ("revenue", "units", "lines")}
 
 
-def angka_id(nilai, desimal=0):
-    teks = f"{nilai:,.{desimal}f}"
-    return teks.translate(str.maketrans(",.", ".,"))
-
-
-def ringkas(nilai):
-    for batas, satuan in ((1e9, "M"), (1e6, "jt"), (1e3, "rb")):
-        if abs(nilai) >= batas:
-            desimal = 2 if batas >= 1e6 else 1
-            return f"{angka_id(nilai / batas, desimal)} {satuan}"
-    return angka_id(nilai)
-
-
-def rupiah_ringkas(nilai):
-    return f"Rp {ringkas(nilai)}" if abs(nilai) >= 1000 else f"Rp {angka_id(nilai, 2)}"
-
-
-def delta_persen(sekarang, sebelumnya):
-    if not sebelumnya:
-        return None
-    persen = (sekarang - sebelumnya) / sebelumnya * 100
-    return f"{angka_id(persen, 1)}% vs periode sebelumnya"
-
-
 def csv_bytes(df):
     return df.write_csv().encode("utf-8")
 
@@ -115,14 +114,20 @@ def judul_kartu(judul, sub):
     st.markdown(f'<p class="judul-kartu">{judul}</p><p class="sub-kartu">{sub}</p>', unsafe_allow_html=True)
 
 
-def gaya_grafik(fig, **kwargs):
+def insight(teks):
+    if teks:
+        st.markdown(f'<div class="insight"><b>Insight</b> {escape(teks)}</div>', unsafe_allow_html=True)
+
+
+def gaya_grafik(fig, judul=None, **kwargs):
     fig.update_layout(
         template="plotly_white",
         font=dict(family=FONT, color=ABU, size=12),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         separators=",.",
-        margin=dict(t=30, b=10, l=10, r=10),
+        title=dict(text=judul, x=0, xanchor="left", font=dict(size=14, color=HITAM)) if judul else None,
+        margin=dict(t=60 if judul else 30, b=10, l=10, r=10),
         **kwargs,
     )
     fig.update_xaxes(gridcolor=GARIS, zeroline=False)
@@ -168,33 +173,32 @@ with utama:
             unsafe_allow_html=True,
         )
 
-    with st.container(key="kartu_filter"):
-        f0, f1a, f1b, f2, f3, f4 = st.columns([1, 1.5, 1.5, 1.8, 1.8, 2.8])
-        f0.markdown('<div class="judul-filter">Filter<br>Analisis</div>', unsafe_allow_html=True)
-        mulai = f1a.date_input("Tanggal awal", value=tgl_min, min_value=tgl_min, max_value=tgl_max, key="mulai")
-        akhir = f1b.date_input("Tanggal akhir", value=tgl_max, min_value=tgl_min, max_value=tgl_max, key="akhir")
-        toko_by_id = {s["store_id"]: s for s in opsi["stores"]}
-        toko_terpilih = f2.multiselect(
-            "Toko",
-            options=list(toko_by_id),
-            format_func=lambda i: f"{i} · {toko_by_id[i]['store_name']} ({toko_by_id[i]['city']})",
-            key="toko",
-            help="Kosongkan untuk menampilkan semua toko.",
-        )
-        kategori_terpilih = f3.multiselect(
-            "Kategori produk",
-            options=opsi["categories"],
-            key="kategori",
-            help="Kosongkan untuk menampilkan semua kategori.",
-        )
-        grain = f4.radio(
-            "Granularitas waktu",
-            options=list(LABEL_GRAIN),
-            index=2,
-            format_func=LABEL_GRAIN.get,
-            horizontal=True,
-            key="grain",
-        )
+with st.sidebar:
+    st.markdown('<div class="judul-filter">Filter Analisis</div>', unsafe_allow_html=True)
+    mulai = st.date_input("Tanggal awal", value=tgl_min, min_value=tgl_min, max_value=tgl_max, key="mulai")
+    akhir = st.date_input("Tanggal akhir", value=tgl_max, min_value=tgl_min, max_value=tgl_max, key="akhir")
+    toko_by_id = {s["store_id"]: s for s in opsi["stores"]}
+    toko_terpilih = st.multiselect(
+        "Toko",
+        options=list(toko_by_id),
+        format_func=lambda i: f"{i} · {toko_by_id[i]['store_name']} ({toko_by_id[i]['city']})",
+        key="toko",
+        help="Kosongkan untuk menampilkan semua toko.",
+    )
+    kategori_terpilih = st.multiselect(
+        "Kategori produk",
+        options=opsi["categories"],
+        key="kategori",
+        help="Kosongkan untuk menampilkan semua kategori.",
+    )
+    grain = st.radio(
+        "Granularitas waktu",
+        options=list(LABEL_GRAIN),
+        index=2,
+        format_func=LABEL_GRAIN.get,
+        horizontal=True,
+        key="grain",
+    )
 
 if akhir < mulai:
     utama.info("Tanggal akhir tidak boleh sebelum tanggal awal.")
@@ -284,11 +288,110 @@ with konten:
                     line=dict(color=HITAM, width=2, dash="dash"),
                 )
             )
-            sumbu_x = dict(rangeslider=dict(visible=not sedikit))
+            sumbu_x = dict(rangeslider=dict(visible=not sedikit), title="Periode")
             if sedikit and grain == "month":
                 sumbu_x.update(tickvals=tren["period"].to_list(), tickformat="%b %Y")
             fig.update_yaxes(tickformat=",.0f")
-            gaya_grafik(fig, hovermode="x unified", xaxis=sumbu_x, legend=dict(orientation="h", y=1.12), height=400)
+            gaya_grafik(
+                fig,
+                judul=f"{LABEL_METRIK[metrik]} {LABEL_GRAIN[grain].lower()}",
+                hovermode="x unified",
+                xaxis=sumbu_x,
+                yaxis_title=LABEL_METRIK[metrik] + (" (Rp)" if metrik == "revenue" else " (unit)"),
+                legend=dict(orientation="h", x=1, xanchor="right", y=1.0, yanchor="bottom"),
+                height=420,
+            )
+            insight(
+                analisis.insight_tren(
+                    tren,
+                    metrik,
+                    LABEL_METRIK[metrik].lower(),
+                    rupiah_ringkas if metrik == "revenue" else ringkas,
+                    grain,
+                )
+            )
+
+        # Pola musiman dan peramalan memakai bulan penuh dalam rentang, berapa pun granularitasnya.
+        bulanan = analisis.bulan_penuh(muat_tren(mulai, akhir, "month", toko_arg, kategori_arg), mulai, akhir)
+        judul_kartu("Pola Musiman", "Pendapatan tiap bulan pada tiap tahun; warna lebih pekat berarti lebih tinggi")
+        if bulanan.height == 0:
+            st.info("Belum ada bulan penuh dalam rentang ini, sehingga pola musiman tidak dapat dihitung.")
+        else:
+            matriks = analisis.matriks_musiman(bulanan)
+            fig = go.Figure(
+                go.Heatmap(
+                    z=matriks["z"],
+                    x=analisis.NAMA_BULAN,
+                    y=[str(th) for th in matriks["tahun"]],
+                    colorscale=[[0, "#fdebe3"], [1, ORANYE]],
+                    xgap=3,
+                    ygap=3,
+                    colorbar=dict(title="Rp"),
+                    hovertemplate="%{y} %{x}<br>Pendapatan: %{z:,.0f}<extra></extra>",
+                )
+            )
+            fig.update_yaxes(type="category", autorange="reversed")
+            gaya_grafik(
+                fig,
+                judul="Pendapatan per bulan dan tahun",
+                xaxis_title="Bulan",
+                yaxis_title="Tahun",
+                height=130 + 55 * len(matriks["tahun"]),
+            )
+            insight(analisis.insight_musiman(matriks))
+
+        judul_kartu(
+            "Peramalan Pendapatan",
+            "Regresi linear atas bulan penuh, dengan komponen musiman jika riwayat cukup panjang",
+        )
+        ramalan = analisis.ramal(bulanan) if bulanan.height else None
+        if ramalan is None:
+            st.info(
+                f"Peramalan membutuhkan minimal {analisis.MIN_BULAN_RAMAL} bulan penuh; "
+                f"filter saat ini memiliki {bulanan.height} bulan. Perluas rentang tanggal untuk melihatnya."
+            )
+        else:
+            riwayat, prediksi = ramalan["riwayat"], ramalan["prediksi"]
+            fig = go.Figure()
+            fig.add_trace(
+                go.Scatter(
+                    x=riwayat["period"].to_list(),
+                    y=riwayat["nilai"].to_list(),
+                    mode="lines",
+                    name="Aktual",
+                    line=dict(color=ORANYE, width=3),
+                )
+            )
+            if ramalan["uji"] is not None:
+                fig.add_trace(
+                    go.Scatter(
+                        x=ramalan["uji"]["period"].to_list(),
+                        y=ramalan["uji"]["nilai"].to_list(),
+                        mode="lines",
+                        name="Prediksi uji model",
+                        line=dict(color=ABU, width=2, dash="dot"),
+                    )
+                )
+            fig.add_trace(
+                go.Scatter(
+                    x=[riwayat["period"][-1]] + prediksi["period"].to_list(),
+                    y=[riwayat["nilai"][-1]] + prediksi["nilai"].to_list(),
+                    mode="lines+markers",
+                    name="Prediksi",
+                    line=dict(color=HITAM, width=2, dash="dash"),
+                )
+            )
+            fig.update_yaxes(tickformat=",.0f")
+            gaya_grafik(
+                fig,
+                judul=f"Pendapatan aktual dan prediksi {prediksi.height} bulan ke depan",
+                xaxis_title="Bulan",
+                yaxis_title="Pendapatan (Rp)",
+                hovermode="x unified",
+                legend=dict(orientation="h", x=1, xanchor="right", y=1.0, yanchor="bottom"),
+                height=380,
+            )
+            insight(analisis.insight_ramalan(ramalan))
 
     elif halaman == "produk":
         judul_kartu("Produk Teratas", "Peringkat produk berdasarkan pendapatan")
@@ -299,6 +402,7 @@ with konten:
         if top.height == 0:
             st.warning("Tidak ada data produk untuk filter ini.")
         else:
+            teks_produk = analisis.insight_produk(top)
             top = top.sort("revenue")
             pendapatan = top["revenue"].to_list()
             fig = go.Figure(
@@ -317,7 +421,13 @@ with konten:
             )
             fig.update_xaxes(range=[0, max(pendapatan) * 1.15 or 1])
             with st.container(key="produk_lebar"):
-                gaya_grafik(fig, xaxis_title="Pendapatan", height=max(300, 40 * top.height + 100))
+                gaya_grafik(
+                    fig,
+                    judul=f"{top.height} produk dengan pendapatan tertinggi",
+                    xaxis_title="Pendapatan (Rp)",
+                    yaxis_title="Produk",
+                    height=max(300, 40 * top.height + 120),
+                )
             # Versi ponsel: label pendek agar batang tetap terbaca; CSS memilih yang tampil.
             ringkasan = go.Figure(
                 go.Bar(
@@ -335,9 +445,45 @@ with konten:
             )
             ringkasan.update_xaxes(range=[0, max(pendapatan) * 1.45 or 1], visible=False)
             with st.container(key="produk_hp"):
-                gaya_grafik(ringkasan, height=34 * top.height + 40)
+                gaya_grafik(
+                    ringkasan,
+                    judul=f"{top.height} produk teratas",
+                    yaxis_title="Kode produk",
+                    height=34 * top.height + 80,
+                )
                 st.caption("Ketuk batang untuk melihat nama produk.")
+            insight(teks_produk)
             st.caption("Filter toko tidak berlaku pada peringkat produk. Rentang tanggal dibulatkan ke bulan penuh.")
+
+        judul_kartu("Kategori Produk", "Pendapatan tiap kategori pada filter yang dipilih")
+        kategori = muat_kategori(mulai, akhir, toko_arg, kategori_arg)
+        if kategori.height == 0:
+            st.warning("Tidak ada data kategori untuk filter ini.")
+        else:
+            urut = kategori.sort("revenue")
+            rev_kat = urut["revenue"].to_list()
+            fig = go.Figure(
+                go.Bar(
+                    x=rev_kat,
+                    y=urut["category"].to_list(),
+                    orientation="h",
+                    marker=dict(color=[ORANYE_MUDA] * (urut.height - 1) + [ORANYE], cornerradius=10),
+                    text=[rupiah_ringkas(v) for v in rev_kat],
+                    textposition="outside",
+                    textfont=dict(color=HITAM),
+                    cliponaxis=False,
+                    hovertemplate="%{y}<br>Pendapatan: %{x:,.0f}<extra></extra>",
+                )
+            )
+            fig.update_xaxes(range=[0, max(rev_kat) * 1.3 or 1])
+            gaya_grafik(
+                fig,
+                judul="Pendapatan per kategori",
+                xaxis_title="Pendapatan (Rp)",
+                yaxis_title="Kategori",
+                height=max(280, 36 * urut.height + 120),
+            )
+            insight(analisis.insight_kategori(kategori))
 
     elif halaman == "kanal":
         judul_kartu("Kanal Penjualan", "Kontribusi pendapatan per kanal penjualan")
@@ -363,7 +509,7 @@ with konten:
                 font=dict(size=16, color=HITAM),
             )
             with kiri:
-                gaya_grafik(fig, showlegend=False, height=360)
+                gaya_grafik(fig, judul="Pangsa pendapatan per kanal", showlegend=False, height=380)
             baris = [
                 [
                     (f'<span class="titik" style="background:{c}"></span><b>{escape(k["channel"])}</b>',),
@@ -373,6 +519,73 @@ with konten:
                 for c, k in zip(warna, kanal.iter_rows(named=True))
             ]
             kanan.markdown(tabel_html(["Kanal", "Pendapatan", "Pangsa"], baris, (1, 2)), unsafe_allow_html=True)
+            insight(analisis.insight_kanal(kanal))
+
+            judul_kartu("Kanal dari Waktu ke Waktu", "Pendapatan bulanan yang ditumpuk menurut kanal")
+            kanal_tren = muat_kanal_tren(mulai, akhir, toko_arg, kategori_arg)
+            if kanal_tren.height == 0:
+                st.warning("Tidak ada data tren kanal untuk filter ini.")
+            else:
+                fig = go.Figure()
+                warna_kanal = dict(zip(kanal["channel"].to_list(), warna))
+                for nama in kanal["channel"].to_list():
+                    d = kanal_tren.filter(pl.col("channel") == nama).sort("period")
+                    fig.add_trace(
+                        go.Bar(
+                            x=d["period"].to_list(),
+                            y=d["revenue"].to_list(),
+                            name=nama,
+                            marker=dict(color=warna_kanal[nama]),
+                            hovertemplate=f"{nama}<br>%{{x|%b %Y}}: %{{y:,.0f}}<extra></extra>",
+                        )
+                    )
+                fig.update_yaxes(tickformat=",.0f")
+                gaya_grafik(
+                    fig,
+                    judul="Pendapatan bulanan per kanal",
+                    barmode="stack",
+                    xaxis_title="Bulan",
+                    yaxis_title="Pendapatan (Rp)",
+                    legend=dict(orientation="h", x=1, xanchor="right", y=1.0, yanchor="bottom"),
+                    height=380,
+                )
+                insight(analisis.insight_kanal_tren(kanal_tren))
+
+    elif halaman == "toko":
+        judul_kartu("Kinerja Toko", "Pendapatan tiap toko pada filter yang dipilih")
+        toko = muat_toko(mulai, akhir, toko_arg, kategori_arg)
+        if toko.height == 0:
+            st.warning("Tidak ada data toko untuk filter ini.")
+        else:
+            maks = 15
+            tampil_toko = toko.head(maks).sort("revenue")
+            rev_toko = tampil_toko["revenue"].to_list()
+            fig = go.Figure(
+                go.Bar(
+                    x=rev_toko,
+                    y=[f"{i} · {c}" for i, c in zip(tampil_toko["store_id"].to_list(), tampil_toko["city"].to_list())],
+                    orientation="h",
+                    marker=dict(color=[ORANYE_MUDA] * (tampil_toko.height - 1) + [ORANYE], cornerradius=10),
+                    text=[rupiah_ringkas(v) for v in rev_toko],
+                    textposition="outside",
+                    textfont=dict(color=HITAM),
+                    cliponaxis=False,
+                    customdata=tampil_toko["store_name"].to_list(),
+                    hovertemplate="%{customdata}<br>%{y}<br>Pendapatan: %{x:,.0f}<extra></extra>",
+                )
+            )
+            fig.update_xaxes(range=[0, max(rev_toko) * 1.3 or 1])
+            gaya_grafik(
+                fig,
+                judul=f"Pendapatan per toko ({tampil_toko.height} teratas)" if toko.height > maks else "Pendapatan per toko",
+                xaxis_title="Pendapatan (Rp)",
+                yaxis_title="Toko",
+                height=max(280, 36 * tampil_toko.height + 120),
+            )
+            insight(analisis.insight_toko(toko))
+            if toko.height > maks:
+                st.caption(f"Grafik menampilkan {maks} dari {toko.height} toko; unduhan CSV memuat semuanya.")
+            st.download_button("Unduh pendapatan toko (CSV)", csv_bytes(toko), "pendapatan_toko.csv", "text/csv")
 
     elif halaman == "anomali":
         judul_kartu("Anomali Inventori", "SKU yang berisiko kehabisan stok atau lambat terjual")
@@ -389,6 +602,7 @@ with konten:
             ):
                 jumlah = tampil.filter(pl.col("flag") == kode).height
                 kolom.markdown(f'<div class="angka{gaya}"><span>{label}</span><b>{jumlah}</b></div>', unsafe_allow_html=True)
+            insight(analisis.insight_anomali(tampil))
             baris = [
                 [
                     (f'<span class="lencana{" stockout" if v == "STOCKOUT_RISK" else ""}">{escape(str(v))}</span>',)
