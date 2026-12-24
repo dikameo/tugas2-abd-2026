@@ -13,7 +13,7 @@ st.set_page_config(
     page_title="Dashboard Analitik Ritel",
     page_icon="📊",
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="collapsed",
 )
 
 WARNA_KANAL = [ORANYE, HITAM, ORANYE_MUDA, ABU]
@@ -173,25 +173,26 @@ with utama:
             unsafe_allow_html=True,
         )
 
-with st.sidebar:
-    st.markdown('<div class="judul-filter">Filter Analisis</div>', unsafe_allow_html=True)
-    mulai = st.date_input("Tanggal awal", value=tgl_min, min_value=tgl_min, max_value=tgl_max, key="mulai")
-    akhir = st.date_input("Tanggal akhir", value=tgl_max, min_value=tgl_min, max_value=tgl_max, key="akhir")
+with utama, st.container(key="kartu_filter"):
+    f0, f1a, f1b, f2, f3, f4 = st.columns([1, 1.5, 1.5, 1.8, 1.8, 2.8])
+    f0.markdown('<div class="judul-filter">Filter<br>Analisis</div>', unsafe_allow_html=True)
+    mulai = f1a.date_input("Tanggal awal", value=tgl_min, min_value=tgl_min, max_value=tgl_max, key="mulai")
+    akhir = f1b.date_input("Tanggal akhir", value=tgl_max, min_value=tgl_min, max_value=tgl_max, key="akhir")
     toko_by_id = {s["store_id"]: s for s in opsi["stores"]}
-    toko_terpilih = st.multiselect(
+    toko_terpilih = f2.multiselect(
         "Toko",
         options=list(toko_by_id),
         format_func=lambda i: f"{i} · {toko_by_id[i]['store_name']} ({toko_by_id[i]['city']})",
         key="toko",
         help="Kosongkan untuk menampilkan semua toko.",
     )
-    kategori_terpilih = st.multiselect(
+    kategori_terpilih = f3.multiselect(
         "Kategori produk",
         options=opsi["categories"],
         key="kategori",
         help="Kosongkan untuk menampilkan semua kategori.",
     )
-    grain = st.radio(
+    grain = f4.radio(
         "Granularitas waktu",
         options=list(LABEL_GRAIN),
         index=2,

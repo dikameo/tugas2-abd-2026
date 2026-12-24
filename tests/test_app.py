@@ -112,10 +112,11 @@ def grafik_di_halaman(at):
     return hasil
 
 
-def test_filter_ada_di_sidebar(app):
-    assert {d.key for d in app.sidebar.date_input} == {"mulai", "akhir"}
-    assert {m.key for m in app.sidebar.multiselect} == {"toko", "kategori"}
-    assert {r.key for r in app.sidebar.radio} == {"grain"}
+def test_filter_ada_di_kartu_atas(app):
+    assert {d.key for d in app.date_input} == {"mulai", "akhir"}
+    assert {m.key for m in app.multiselect} >= {"toko", "kategori"}
+    assert {r.key for r in app.radio} >= {"grain"}
+    assert len(app.sidebar.children) == 0  # sidebar kosong, filter ada di kartu atas
 
 
 def test_minimal_lima_insight_di_dashboard(app):

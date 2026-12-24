@@ -37,9 +37,8 @@ html, body, .stApp, .stApp p, .stApp label, .stApp input, .stApp button, .stApp 
 .chip-contoh { display: inline-block; float: right; background: #fdebe3; color: #b93e10; font-size: 12px; font-weight: 600; padding: 9px 16px; border-radius: 18px; }
 
 /* Kartu */
-.st-key-konten { background: #fff; border-radius: 24px; padding: 20px 28px; }
-[data-testid="stSidebar"] { background: #fff; }
-.judul-filter { font-size: 16px; font-weight: 700; margin-bottom: .25rem; }
+.st-key-kartu_filter, .st-key-konten { background: #fff; border-radius: 24px; padding: 20px 28px; }
+.judul-filter { font-size: 15px; font-weight: 700; padding-top: 1.6rem; }
 .insight { background: #fdf3ee; border-left: 4px solid #ea5a24; border-radius: 14px; padding: 12px 16px; margin: .25rem 0 1.75rem; font-size: 13px; line-height: 1.55; color: #161616; }
 .insight b { color: #b93e10; margin-right: 6px; }
 .stApp [data-testid="stWidgetLabel"] p { font-size: 12px; font-weight: 600; color: #6f6f6f; white-space: nowrap; }
@@ -105,7 +104,8 @@ table.tabel .kanan { text-align: right; }
     .st-key-rail button { height: 56px; border-radius: 16px; padding: 2px; }
     .judul h1 { font-size: 22px; }
     .chip-contoh { float: none; }
-    .st-key-konten { padding: 14px; border-radius: 20px; }
+    .st-key-kartu_filter, .st-key-konten { padding: 14px; border-radius: 20px; }
+    .judul-filter { padding-top: 0; }
     /* Kartu KPI 2 x 2 */
     [data-testid="stHorizontalBlock"]:has([class*="st-key-kpi_"]):not(:has(.st-key-rail)) { flex-direction: row; flex-wrap: wrap; gap: .5rem; }
     [data-testid="stHorizontalBlock"]:has([class*="st-key-kpi_"]):not(:has(.st-key-rail)) > [data-testid="stColumn"] { min-width: calc(50% - .25rem); flex: 1 1 calc(50% - .25rem); }
