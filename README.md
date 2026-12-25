@@ -158,9 +158,15 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 
 ## Insight Utama
 
-Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temuan, sebutkan angka/grafiknya).
+Angka di bawah dihitung dari data penuh (2022–2025), sama dengan yang tampil di dashboard tanpa filter.
 
-1. [Isi insight 1]
+1. **Penjualan berpola musiman (halaman Tren, heatmap musiman).** Rata-rata pendapatan per bulan tertinggi pada Desember (Rp 318,87 jt) dan terendah pada Februari (Rp 174,01 jt), selisih 83,3%. Pendapatan bulanan tertinggi tercatat pada Desember 2025 (Rp 341,72 jt).
+2. **Peramalan 3 bulan cukup akurat (halaman Tren, garis prediksi).** Regresi linear dengan komponen musiman memperkirakan rata-rata Rp 213,18 jt per bulan, naik sekitar Rp 869,1 rb tiap bulan. Pada uji 6 bulan terakhir, galat rata-rata (MAPE) 6,1%.
+3. **Satu produk mendominasi (halaman Produk, grafik batang).** EliteHome Hair Care Pack of 6 (SKU04321) menyumbang Rp 1,07 M, sekitar 10% dari total pendapatan Rp 10,89 M, dan 4,1 kali pendapatan produk peringkat kedua. Ada risiko ketergantungan pada satu SKU.
+4. **Toko fisik menghasilkan lebih dari separuh pendapatan (halaman Kanal, donat).** In-Store 55,3%, Online 29,7%, Mobile App 15,0%.
+5. **Kategori terkonsentrasi (halaman Produk, batang kategori).** Electronics & Accessories terbesar dengan Rp 2,33 M (21,4%); tiga kategori teratas menyumbang 53,8% dari total.
+6. **Pendapatan antar toko relatif merata (halaman Toko).** Toko terbesar, Sukkur Hypermarket #06, hanya 4,8% dari total 30 toko (Rp 517,38 jt), sedangkan yang terendah, Islamabad Express Store #02, Rp 178,05 jt.
+7. **600 SKU perlu ditinjau (halaman Anomali).** 200 SKU berisiko kehabisan stok (STOCKOUT_RISK) dan 400 SKU lambat terjual (SLOW_MOVER).
 
 ---
 
@@ -168,7 +174,15 @@ Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temu
 
 Jelaskan apakah dataset memuat data pribadi (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi), risiko yang mungkin muncul dari dashboard, dan cara tim melindunginya (misalnya anonimisasi, agregasi per wilayah, tidak menampilkan baris individu).
 
-[Isi pembahasan etika data]
+- **Apakah memuat data pribadi?** Dataset ini **sintetis** (Kaggle), jadi tidak berisi orang sungguhan. Namun tabel `customer_master` meniru data pribadi: usia, jenis kelamin, kota, dan segmen loyalitas per pelanggan. Pada data nyata, informasi itu termasuk data pribadi menurut UU No. 27 Tahun 2022.
+- **Risiko dari dashboard.** Kalau dashboard menampilkan baris per pelanggan, atau kombinasi filter yang terlalu sempit (satu toko, satu hari, satu segmen), seseorang bisa teridentifikasi kembali. Pada data nyata ada pula risiko profil belanja dan lokasi bocor.
+- **Cara kami melindunginya.**
+  - Pipeline hanya memakai kolom transaksi dan **membuang `customer_id`** (`CLEAN_COLUMNS` di `src/pipeline.py`).
+  - Tabel `customer_master` tidak dimuat ke dashboard.
+  - Dashboard hanya membaca lima Parquet **agregat** (per hari, per SKU per bulan, dimensi toko dan SKU, penanda stok); tidak ada baris transaksi individu.
+  - Dataset di HuggingFace hanya berisi agregat itu, tanpa data mentah.
+  - Tidak ada token atau rahasia di repositori.
+- **Keterbatasan analisis.** Data sintetis, jadi temuan tidak bisa dipakai sebagai kesimpulan bisnis nyata. Peramalan memakai regresi linear sederhana yang tidak memperhitungkan promosi atau kejadian luar. Peringkat produk beresolusi bulanan dan tidak mengikuti filter toko.
 
 ---
 
