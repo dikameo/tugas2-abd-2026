@@ -81,9 +81,8 @@ Identitas lengkap (nama, NIM, akun GitHub, peran) dicantumkan di [`identitas.md`
 
 | No | Nama | Peran | Wilayah Kerja Utama |
 |:--:|------|-------|---------------------|
-| 1 | [Nama Mahasiswa 1] | **Data Backend** | `src/`, `tests/`, `data/README.md`, dataset di HuggingFace Datasets |
-| 2 | [Nama Mahasiswa 2] | **Aplikasi Frontend** | `app.py`, `pages/` (jika ada), `.streamlit/config.toml` |
-| 3 | [Nama Mahasiswa 3] | **Repo & Deploy Maintainer** | `.github/`, `Dockerfile`, `requirements.txt`, `README.md`, pengaturan repo dan Streamlit Community Cloud |
+| 1 | Ahmad Nur Mu'minin | **Data Backend** | `src/`, `tests/`, `data/README.md`, dataset di HuggingFace Datasets |
+| 2 | Wahyu Andika | **Aplikasi Frontend** dan **Repo & Deploy Maintainer** | `app.py`, `.streamlit/config.toml`, `.github/`, `Dockerfile`, `requirements.txt`, `README.md`, pengaturan repo dan Streamlit Community Cloud |
 
 Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
@@ -91,9 +90,10 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
-- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/[username_hf]/[nama_dataset]`
-- **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
+- **Live Dashboard (Streamlit Community Cloud):** https://deteksi-stockout-dead-stock.streamlit.app
+- **Dataset Mentah (Kaggle, CSV ±801 MB, ±10 juta baris):** https://www.kaggle.com/datasets/mrayyanshehzad/synthetic-retail-dataset-10-million-transactions
+- **Dataset Olahan (HuggingFace Datasets, 5 Parquet ringkasan ±10 MB):** https://huggingface.co/datasets/MipowHF/abd-mipowretail
+- **Video Demo (3–5 Menit):** https://www.youtube.com/watch?v=wNhaQVsm0Pg
 
 ---
 
@@ -241,7 +241,9 @@ Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rub
 ## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
 Wajib diisi oleh seluruh kelompok:
-- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** [Ya / Tidak]
-- **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
-- **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
+- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** Ya
+- **Jika Ya, sebutkan alat yang digunakan:** Claude Code (Anthropic)
+- **Komponen mana yang dibantu AI:**
+  - **Frontend:** melakukan slicing dari desain penpot ke antarmuka Streamlit (`app.py`), tata letak dan CSS (`src/tema.py`), format angka (`src/format_id.py`), dan grafik Plotly.
+  - **Backend:** kueri DuckDB (`src/queries.py`), peramalan dan kalimat insight (`src/analisis.py`), serta pengujian aplikasi (`tests/`).
 - **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
